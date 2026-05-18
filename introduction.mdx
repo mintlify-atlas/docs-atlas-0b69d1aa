@@ -1,0 +1,56 @@
+---
+title: "Cloud Repositorio: VM orchestration for private clouds"
+description: "Cloud Repositorio provisions and orchestrates QEMU/KVM VMs across worker nodes with VLAN isolation, slice-based multi-tenancy, and a Python API."
+---
+
+Cloud Repositorio is an open-source cloud infrastructure manager that lets you provision and orchestrate QEMU/KVM virtual machines across a cluster of worker nodes. It uses a slice-based model for multi-tenancy, automated VLAN networking via Open vSwitch, and a CLI for day-to-day operations.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Deploy your first VM slice in minutes
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/architecture">
+    Understand how slices, workers, and networking fit together
+  </Card>
+  <Card title="Core Concepts" icon="book" href="/concepts/slices">
+    Learn about slices, VLANs, and worker scheduling
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/orchestrator">
+    Explore the Python API for programmatic control
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Slice-based multi-tenancy" icon="layer-group">
+    Each user gets isolated network slices with a dedicated VLAN pool. Quota enforcement prevents resource exhaustion.
+  </Card>
+  <Card title="QEMU/KVM provisioning" icon="server">
+    Launch cirros or Ubuntu VMs with thin-provisioned QCOW2 disk images on any worker node in the cluster.
+  </Card>
+  <Card title="Automated VLAN networking" icon="network-wired">
+    Open vSwitch handles L2 connectivity between VMs. Each VM-to-VM link gets its own VLAN with a gateway and DHCP namespace.
+  </Card>
+  <Card title="Round-robin scheduling" icon="shuffle">
+    VMs are distributed across worker nodes automatically. The orchestrator tracks resource usage per worker.
+  </Card>
+  <Card title="Internet access via NAT" icon="globe">
+    Enable outbound internet access for any VM via MASQUERADE rules on the network node (VLAN 400).
+  </Card>
+  <Card title="YAML state persistence" icon="database">
+    All state — users, slices, VMs, VLANs — is stored in a YAML database with thread-safe writes and periodic health saves.
+  </Card>
+</CardGroup>
+
+## How it works
+
+Cloud Repositorio organizes resources around three concepts:
+
+- **Slices** — an isolated virtual network containing one or more VMs and the links between them. Each slice gets a pool of 20 VLANs.
+- **Workers** — hypervisor nodes (running QEMU/KVM and Open vSwitch) where VMs are launched over SSH.
+- **Network node** — a dedicated node (`10.0.10.3` by default) that hosts OVS bridges, VLAN gateways, and DHCP namespaces.
+
+<Note>
+Cloud Repositorio requires SSH key-based access to all worker nodes and the network node. Ensure `ubuntu@<worker-ip>` is reachable without a password before starting.
+</Note>

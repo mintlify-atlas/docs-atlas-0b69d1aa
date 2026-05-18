@@ -1,0 +1,102 @@
+{
+  "projectType": "infrastructure",
+  "projectName": "Cloud Repositorio",
+  "projectDescription": "A Python-based cloud infrastructure manager for provisioning and orchestrating QEMU virtual machines across worker nodes, with VLAN networking, slice-based multi-tenancy, and a CLI interface.",
+  "theme": "aspen",
+  "primaryColor": "#2563EB",
+  "lightColor": "#3B82F6",
+  "darkColor": "#1D4ED8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/slices",
+              "concepts/networking",
+              "concepts/workers"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "operations/managing-vms",
+              "operations/managing-slices",
+              "operations/monitoring"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/database",
+              "configuration/workers",
+              "configuration/flavors"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Python API",
+            "pages": [
+              "api/orchestrator",
+              "api/deployment",
+              "api/vlan-manager",
+              "api/vm-launcher"
+            ]
+          },
+          {
+            "group": "Data Models",
+            "pages": [
+              "api/models"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Slice-based multi-tenant VM isolation",
+    "QEMU/KVM VM provisioning on remote worker nodes",
+    "Automated VLAN networking with OVS and dnsmasq DHCP",
+    "QCOW2 thin-provisioning for disk images",
+    "Round-robin VM scheduling across worker nodes",
+    "Internet access via NAT/MASQUERADE for VMs",
+    "Interactive CLI with user authentication and quota management",
+    "Periodic health monitoring and YAML-based state persistence",
+    "Cloud-init ISO generation for Ubuntu VM configuration",
+    "Graceful rollback and cleanup on SIGINT"
+  ],
+  "publicApiSurface": [
+    "OrchestratorAPI.create_slice(username, slice_name, topology_type)",
+    "OrchestratorAPI.add_vm_to_slice(username, slice_id, vm_name, flavor_name, data_interfaces_count, internet_enabled)",
+    "OrchestratorAPI.create_link(username, slice_id, vm1_id, vm1_interface, vm2_id, vm2_interface)",
+    "OrchestratorAPI.deploy_slice(username, slice_id)",
+    "OrchestratorAPI.delete_slice(username, slice_id)",
+    "DeploymentAPI.create_vm_with_qcow(slice_id, vm_id, vm_name, owner, worker_ip, flavor, data_interfaces_count, internet_enabled)",
+    "VLANManager.create_vlan_with_gateway(vlan_id, cidr, gateway_ip, dhcp_enabled)",
+    "VLANManager.enable_internet_for_vlan(vlan_id, cidr, outgoing_iface)",
+    "VLANManager.delete_vlan(vlan_id)",
+    "VMLauncher.launch_vm(worker_ip, vm_dict)",
+    "VMLauncher.stop_vm(worker_ip, vm_dict)",
+    "QCOWManager.create_backing_image(worker_ip, vm_name, base_image_path, vlan_ids)",
+    "RemoteExecutor.execute_direct(remote_ip, command, timeout)",
+    "WorkerDiscovery.discover_all(db)",
+    "Database.add_user(user_dict)",
+    "Database.add_slice(slice_dict)",
+    "Database.update_slice(slice_id, slice_dict)",
+    "CLI.run()"
+  ]
+}

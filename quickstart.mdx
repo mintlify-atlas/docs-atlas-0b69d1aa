@@ -1,81 +1,200 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Quickstart: deploy your first Cloud Repositorio slice"
+description: "Launch two connected QEMU/KVM virtual machines in Cloud Repositorio by creating a slice, adding VMs, linking their interfaces, and deploying."
 ---
 
-## Get started in three steps
+This quickstart walks you through creating and deploying a slice with two VMs connected over a private VLAN using the Cloud Repositorio CLI. By the end, you will have two running virtual machines that can reach each other over an isolated L2 network segment on your cluster.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Prerequisites">
+    Before you start, make sure the following are in place:
 
-### Step 1: Set up your local environment
+    - **SSH key access** to each worker node as `ubuntu`. The default cluster uses `ubuntu@10.0.10.1`, `ubuntu@10.0.10.2`, and `ubuntu@10.0.10.3`. All three nodes must be reachable without a password prompt:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+      ```bash
+      ssh ubuntu@10.0.10.1
+      ssh ubuntu@10.0.10.2
+      ssh ubuntu@10.0.10.3
+      ```
 
-### Step 2: Deploy your changes
+    - **Python 3** with the `PyYAML` package installed on the orchestrator machine:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+      ```bash
+      pip install pyyaml
+      ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    - **QEMU/KVM** installed and working on each worker node.
+    - **Open vSwitch (OVS)** running on the network node (`10.0.10.3`), with a bridge named `br-int`.
+    - **Base VM images** present at `/tmp/vm_images/` on every worker:
+      - `cirros-0.6.2-x86_64-disk.img`
+      - `focal-server-cloudimg-amd64.img`
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Start the manager">
+    From the project root, run:
 
-### Step 3: Go live
+    ```bash
+    python main.py
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    On startup, the orchestrator backs up `database.yaml`, then runs `WorkerDiscovery` against all three nodes. Discovery runs `nproc`, `free -g`, and `df /tmp` over SSH to populate each worker's resource specs. Once discovery completes, the CLI drops into the login prompt.
 
-## Next steps
+    ```
+    2026-05-18 10:00:01 - INFO - Worker 10.0.10.1: {'ip': '10.0.10.1', 'max_cores': 4, ...}
+    2026-05-18 10:00:02 - INFO - Worker 10.0.10.2: {'ip': '10.0.10.2', 'max_cores': 4, ...}
+    2026-05-18 10:00:03 - INFO - Worker 10.0.10.3: {'ip': '10.0.10.3', 'max_cores': 4, ...}
 
-Now that you have your docs running, explore these key features:
+    ==================================================
+      SLICE MANAGER - LOGIN
+    ==================================================
+    Username:
+    ```
+  </Step>
 
-<CardGroup cols={2}>
+  <Step title="Log in">
+    Enter your credentials at the login prompt. The `database.yaml` file ships with two pre-configured accounts. The password for both is the SHA-256 hash of the string `admin`:
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    | Username  | Password | VM quota |
+    |-----------|----------|----------|
+    | `admin`   | `admin`  | 10 VMs   |
+    | `student` | `admin`  | 6 VMs    |
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ```
+    Username: admin
+    Password: admin
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    Welcome, admin!
+    ```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    After a successful login you are taken to the main menu:
 
-</CardGroup>
+    ```
+    ==================================================
+      MAIN MENU
+    ==================================================
+    1. View quota and resources
+    2. Create Slice
+    3. Add VM to Slice
+    4. Create Link between VMs
+    5. View my Slices
+    6. Deploy Slice
+    7. Delete Slice
+    8. Logout
+    ```
+  </Step>
+
+  <Step title="Create a slice">
+    Choose **2. Create Slice** and enter a name for your slice:
+
+    ```
+    Choice: 2
+
+    Slice name: my-first-slice
+
+    ✅ Slice created! ID: 1000
+    ```
+
+    The orchestrator assigns the next available ID from `database.yaml` (starting at `1000`) and allocates a VLAN pool of 20 IDs for this slice. Make a note of the slice ID — you will use it in the next steps.
+  </Step>
+
+  <Step title="Add VMs to the slice">
+    Choose **3. Add VM to Slice** for each VM you want to create. Add the first VM:
+
+    ```
+    Choice: 3
+
+    Slice ID: 1000
+    VM name: vm-a
+
+    Available flavors:
+    1. cirros (1 core, 0.5GB RAM, 1GB disk)
+    2. ubuntu (1 core, 0.5GB RAM, 2.2GB disk)
+    Choose flavor (1-2): 1
+
+    Number of data interfaces (eth1, eth2, ...): 1
+    Enable internet access (eth0 in VLAN 400)? (y/n): n
+
+    ✅ VM added! ID: 1001, VNC: 5901, Flavor: cirros
+    ```
+
+    Repeat the process to add a second VM:
+
+    ```
+    Choice: 3
+
+    Slice ID: 1000
+    VM name: vm-b
+
+    Available flavors:
+    1. cirros (1 core, 0.5GB RAM, 1GB disk)
+    2. ubuntu (1 core, 0.5GB RAM, 2.2GB disk)
+    Choose flavor (1-2): 1
+
+    Number of data interfaces (eth1, eth2, ...): 1
+    Enable internet access (eth0 in VLAN 400)? (y/n): n
+
+    ✅ VM added! ID: 1002, VNC: 5902, Flavor: cirros
+    ```
+
+    VMs are assigned to workers in round-robin order. Each VM gets a management interface (`eth0`) and one data interface per additional interface you specified (`eth1`, `eth2`, etc.).
+  </Step>
+
+  <Step title="Create a link between VMs">
+    Choose **4. Create Link between VMs** to connect `vm-a` and `vm-b` over a private VLAN:
+
+    ```
+    Choice: 4
+
+    Slice ID: 1000
+
+    Available VMs and interfaces:
+      VM 1001: vm-a
+        - eth1 (unconnected)
+      VM 1002: vm-b
+        - eth1 (unconnected)
+
+    First VM ID: 1001
+    First VM interface (e.g., eth1): eth1
+    Second VM ID: 1002
+    Second VM interface (e.g., eth1): eth1
+
+    ✅ Link created! VLAN: 100
+    ```
+
+    A VLAN ID is drawn automatically from the slice's pool. The orchestrator records the link and tags both interfaces with the assigned VLAN ID. No physical network changes happen yet — those are applied during deployment.
+  </Step>
+
+  <Step title="Deploy the slice">
+    Choose **6. Deploy Slice** to bring the slice up:
+
+    ```
+    Choice: 6
+
+    Slice ID to deploy: 1000
+    ```
+
+    The orchestrator:
+    1. Configures an OVS VLAN gateway and dnsmasq DHCP namespace on `10.0.10.3` for each link.
+    2. Launches each VM over SSH on its assigned worker — creating TAP interfaces, tagging them with the correct VLAN, and starting `qemu-system-x86_64` as a daemon.
+    3. Updates `database.yaml` with the running status and QEMU PID for each VM.
+
+    ```
+    2026-05-18 10:01:00 - INFO - Configuring VLAN 100 for Link 1
+    2026-05-18 10:01:02 - INFO - Deploying VM 1001 on 10.0.10.1
+    2026-05-18 10:01:05 - INFO - VM 1001 started with PID 23841
+    2026-05-18 10:01:05 - INFO - Deploying VM 1002 on 10.0.10.2
+    2026-05-18 10:01:08 - INFO - VM 1002 started with PID 19204
+    2026-05-18 10:01:08 - INFO - Slice 1000 deployed successfully
+
+    Slice deployed successfully
+    ```
+  </Step>
+</Steps>
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  VNC access to each VM is available at `worker_ip:vnc_port` immediately after deployment. For example, if `vm-a` was placed on `10.0.10.1` with VNC port `5901`, connect with any VNC client to `10.0.10.1:5901`. The base VNC port is `5900`; each VM increments from there based on its VM ID.
 </Note>
+
+<Tip>
+  Press **Ctrl+C** at any time while the manager is running to trigger a graceful rollback. The SIGINT handler calls `delete_slice()` on the active slice, kills all QEMU processes on every worker, tears down VLAN namespaces on the network node, and removes local temporary files before exiting.
+</Tip>
